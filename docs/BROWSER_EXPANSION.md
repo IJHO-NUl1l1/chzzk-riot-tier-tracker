@@ -13,6 +13,15 @@
 
 Firefox는 이번 범위에서 뺀다. Firefox는 `browser.*` 네임스페이스를 쓰고 백그라운드 스크립트 방식도 달라서 따로 분기 작업이 필요하다.
 
+## 검증 메모
+
+**2026-09-18** — 아래 계획을 실제 코드와 대조했다. 결과를 각 체크리스트에 반영했으며, 새로 발견한 것은 다음 두 가지다.
+
+- **패키징 절차가 빠져 있었다.** `dist/`가 `.gitignore`에 있어서 빌드 없이 ZIP을 만들면 팝업이 통째로 누락된다. 아래 「패키징」 절 추가.
+- **제출 자료 일부는 이미 준비되어 있었다.** `/privacy` 페이지가 웹 프로젝트에 존재하고, 로고 원본이 1024×1024라 리사이즈만 하면 된다.
+
+아래 「manifest 정리」는 **버전 1.3.0에서 적용을 마쳤다.** 남은 확인 사항은 축소한 `web_accessible_resources`가 실제 치지직 채팅창에서 뱃지 이미지를 깨뜨리지 않는지 눈으로 보는 것이다(`content.css`에 `url()` 참조가 없고 `getURL()` 호출이 두 종류뿐인 것은 확인했다).
+
 ## 현재 코드 호환성 분석
 
 현재 확장이 쓰는 API는 모두 Edge와 웨일에서 지원된다. 웨일의 `storage.session`만 공식 문서에 명시되어 있지 않아 직접 확인해야 한다.
@@ -39,11 +48,33 @@ Firefox는 이번 범위에서 뺀다. Firefox는 `browser.*` 네임스페이스
 
 ### manifest 정리
 
-- [ ] `host_permissions`의 `*://*.railway.app/*`를 우리 서브도메인 `https://chzzk-riot-tier-tracker-fastify-production.up.railway.app/*`로 좁힌다. 지금 값은 Railway에 올라간 다른 사람의 앱까지 전부 접근 권한을 요청하는 셈이라, 최소 권한 원칙 심사에서 지적받을 수 있다.
-- [ ] `web_accessible_resources`의 `*.js`, `*.css` 와일드카드를 실제로 페이지에서 쓰는 파일만 나열하도록 줄인다.
+- [x] `host_permissions`의 `*://*.railway.app/*`를 우리 서브도메인으로 좁힌다. **(1.3.0 적용)** 이전 값은 Railway에 올라간 다른 사람의 앱까지 전부 접근 권한을 요청하는 셈이어서, 최소 권한 원칙 심사에서 지적받을 여지가 있었다.
+  ```diff
+  - "*://*.railway.app/*"
+  + "https://chzzk-riot-tier-tracker-fastify-production.up.railway.app/*"
+  ```
+- [x] `web_accessible_resources`를 실제로 쓰는 파일만 나열하도록 줄인다. **(1.3.0 적용)** content.js의 `getURL()` 호출은 티어 엠블럼과 게임 아이콘 두 종류뿐이고(content.js:261, 265), `content.css`에는 `url()` 참조가 없다. 이를 근거로 아래와 같이 줄였다.
+  ```diff
+  - "resources": ["*.js", "*.css", "images/RankedEmblemsLatest/*.png", "images/*.svg", "images/*.png"]
+  + "resources": ["images/RankedEmblemsLatest/Rank=*.png", "images/lol-icon.svg", "images/tft-icon.svg"]
+  ```
+  `*.js`, `*.css` 와일드카드는 확장 내부 스크립트를 웹페이지에 통째로 노출하는 설정이라, 불필요하면서 심사에서 가장 눈에 띈다.
 - [ ] `permissions`의 `tabs`, `storage`는 실제로 쓰고 있으니 그대로 두고, 심사 때 제출할 사용 이유를 준비한다.
-- [ ] `version`을 올리고 세 스토어에 같은 버전으로 배포한다. 현재 버전은 `1.2.0`이다.
-- [ ] `update_url` 필드가 없는지, 이름과 설명에 "Chrome"이라는 말이 없는지 확인한다. 현재는 둘 다 문제없다.
+- [x] `version`을 올리고 세 스토어에 같은 버전으로 배포한다. **manifest·package.json 모두 `1.3.0`으로 맞췄다** (이전에는 `1.2.0` / `1.0.0`으로 어긋나 있었다). 스토어 업로드는 아직 남았다.
+- [x] `update_url` 필드가 없는지, 이름과 설명에 "Chrome"이라는 말이 없는지 확인한다. 둘 다 문제없음을 확인했다.
+
+> **참고** — 좁힌 `host_permissions`는 `https://`만 허용한다. 로컬에서 `http://localhost` 백엔드로 테스트할 때는 해당 호스트를 임시로 추가해야 한다.
+
+### 패키징
+
+3개 스토어에 같은 ZIP을 반복 업로드하므로 수동 실수가 나기 쉽다. 현재 `npm` 스크립트에는 패키징이 없다(`build`만 있음).
+
+- [ ] **ZIP을 만들기 전에 반드시 `npm run build`를 실행한다.** `dist/`는 `.gitignore` 대상이라 깨끗한 클론에는 없다. 빌드를 빼먹으면 `manifest.json`이 가리키는 `dist/popup/index.html`이 없어 팝업이 열리지 않고, 팝업이 안 열리는 확장은 즉시 반려된다.
+- [ ] **포함할 것**: `manifest.json`, `background.js`, `content.js`, `content.css`, `js/`, `images/`, `dist/`
+- [ ] **제외할 것**: `node_modules/`, `popup/`(소스), `design/`, `docs/`, `package*.json`, `tsconfig.json`, `vite.config.ts`, `README.md`
+- [ ] `npm run package` 스크립트를 추가해 위 과정을 자동화한다.
+
+기존 `chzzk-riot-tier-tracker-v1.2.0.zip`의 구성은 위 기준에 이미 맞다(35개 엔트리, 불필요한 파일 없음). 다만 엔트리 경로가 역슬래시(`dist\popup\index.html`)로 기록되어 있다. Chrome 웹스토어는 통과시켰으므로 실제 문제는 아닐 수 있으나, 다른 스토어에서 패키지 업로드가 이유 없이 거부되면 이것을 먼저 의심한다.
 
 ### 권한 사용 이유 (초안)
 
@@ -56,10 +87,10 @@ Firefox는 이번 범위에서 뺀다. Firefox는 `browser.*` 네임스페이스
 
 ### 제출 자료
 
-- [ ] **개인정보처리방침 URL**: 치지직 채널 정보와 Riot 계정 정보를 수집하므로 Edge에서는 반드시 있어야 한다. 웹 프로젝트(Next.js)에 `/privacy` 페이지를 만드는 게 가장 간단하다.
-- [ ] **상세 설명문**: 250자 이상 (Edge 최소 기준). 웨일은 일반 텍스트만 받으므로 HTML 없이 써서 두 스토어에 같이 쓴다.
+- [x] **개인정보처리방침 URL**: 치지직 채널 정보와 Riot 계정 정보를 수집하므로 Edge에서는 반드시 있어야 한다. **웹 프로젝트에 `/privacy` 페이지가 이미 있다** → `https://chzzk-riot-tier-tracker-web.vercel.app/privacy`
+- [ ] **상세 설명문**: 250자 이상 (Edge 최소 기준). 웨일은 일반 텍스트만 받으므로 HTML 없이 써서 두 스토어에 같이 쓴다. README의 「프로젝트 개요」·「주요 기능」에서 뽑아 쓴다.
 - [ ] **확장의 목적 설명**: "치지직 채팅창에 시청자의 LoL/TFT 티어를 표시" 정도로 짧게 쓴다.
-- [ ] **아이콘**: 300×300 PNG (Edge 권장)와 128×128 PNG (웨일 규격).
+- [ ] **아이콘**: 300×300 PNG (Edge 권장)와 128×128 PNG (웨일 규격). `images/logo.png` 원본이 1024×1024이므로 다운스케일만 하면 된다.
 - [ ] **스크린샷**: 1280×800으로 맞춰 두 스토어에 같이 쓴다. 웨일은 1~4장, Edge는 최대 6장이므로 4장을 만든다 (채팅 뱃지, 팝업 홈, 계정 연동, 오버레이).
 
 ## 네이버 웨일 진행 계획
@@ -127,7 +158,7 @@ Edge는 등록비가 없고 코드도 그대로 쓰지만, 심사 때 입력할 
 | 인증 메모 | 심사자에게 알려줄 테스트 방법 |
 
 - **원격 코드는 "사용하지 않음"으로 답한다.** `supabase.min.js`는 확장 안에 파일로 들어 있고, Realtime 연결과 API 호출은 코드가 아니라 데이터를 주고받는 것이다.
-- **수집하는 데이터**에는 치지직 채널 ID·닉네임, Riot PUUID·게임 닉네임, 티어 정보를 적는다.
+- **수집하는 데이터**에는 치지직 채널 ID·닉네임, Riot PUUID·게임 닉네임, 티어 정보를 적는다. README의 「신뢰 모델」 절에 보장 범위와 수집 항목이 정리되어 있어 그대로 옮겨 쓸 수 있다.
 - **인증 메모**에는 심사자가 치지직 방송 페이지에서 뱃지를 확인하는 방법을 적는다. 한국 서비스라 심사자에게 치지직 계정이 없을 수 있으니, 로그인하지 않고도 볼 수 있는 기능(다른 시청자의 뱃지 표시)부터 안내한다.
 - 심사를 통과하면 상태가 "In the Store"로 바뀐다.
 
