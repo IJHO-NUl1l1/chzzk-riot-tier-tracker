@@ -39,7 +39,7 @@ export default function SearchResult({ gameType, data }: Props) {
                     >
                       {`${tier} ${rank}`.trim()}
                     </span>
-                    <span>{data.lp ? `${data.lp} LP` : ''}</span>
+                    <span>{data.tier && data.lp != null ? `${data.lp} LP` : ''}</span>
                   </div>
                 </div>
               </div>

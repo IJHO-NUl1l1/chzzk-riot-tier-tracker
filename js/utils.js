@@ -35,7 +35,7 @@ const TierUtils = {
     return {
       tier: rankData.rank_tier || rankData.tier,
       division: rankData.rank_division || rankData.rank,
-      leaguePoints: rankData.rank_lp || rankData.leaguePoints || 0
+      leaguePoints: rankData.rank_lp ?? rankData.leaguePoints ?? 0
     };
   }
 };
