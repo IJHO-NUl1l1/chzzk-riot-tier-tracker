@@ -26,3 +26,6 @@ Thumbs.db
 
 # claude
 CLAUDE.md
+
+# store upload zip (npm run package)
+release/
