@@ -110,6 +110,8 @@ Firefox는 이번 범위에서 뺀다. Firefox는 `browser.*` 네임스페이스
 ### 제출 자료
 
 - [x] **개인정보처리방침 URL**: 치지직 채널 정보와 Riot 계정 정보를 수집하므로 Edge에서는 반드시 있어야 한다. **웹 프로젝트에 `/privacy` 페이지가 이미 있다** → `https://chzzk-riot-tier-tracker-web.vercel.app/privacy`
+- [ ] **개인정보처리방침 문구 정리**: 제출 전에 웹 저장소 `docs/POLICY_UPDATES.md`의 「B. Edge·웨일 스토어 제출 전」 항목을 처리한다. 연령 기준(한국어 14세, 영어 13세) 불일치, `chrome.storage`·Chrome 웹 스토어만 언급하는 표현이 대상이다.
+- [x] **이용약관 URL**: `https://chzzk-riot-tier-tracker-web.vercel.app/terms` (2026-12-22 추가, RSO 신청용으로 만들었지만 스토어 제출에도 쓸 수 있다)
 - [ ] **상세 설명문**: 250자 이상 (Edge 최소 기준). 웨일은 일반 텍스트만 받으므로 HTML 없이 써서 두 스토어에 같이 쓴다. README의 「프로젝트 개요」·「주요 기능」에서 뽑아 쓴다.
 - [ ] **확장의 목적 설명**: "치지직 채팅창에 시청자의 LoL/TFT 티어를 표시" 정도로 짧게 쓴다.
 - [x] **스토어 로고**: 300×300 PNG (Edge 권장)와 128×128 PNG (웨일 규격). `store-assets/logo-300.png`, `store-assets/logo-128.png`로 만들었다. `store-assets/`는 ZIP에 들어가지 않는 제출용 폴더다.
