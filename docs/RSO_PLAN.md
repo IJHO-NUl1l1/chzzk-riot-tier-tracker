@@ -13,6 +13,23 @@
 
 **핵심 설계:** 치지직 로그인은 그대로 기본 신원으로 두고, RSO는 "이 치지직 사용자에게 Riot 계정을 연결하는 절차"로만 쓴다. 서버는 RSO로 PUUID와 Riot ID만 확인하고 **Riot 토큰은 저장하지 않는다.** 이후 티어 조회와 갱신은 지금처럼 Production API 키와 PUUID로 한다.
 
+## 이어서 할 일 (2026-12-23 기준)
+
+다른 기기에서 이어갈 때 여기부터 본다. 확장 저장소는 `release/edge-whale` 브랜치를 체크아웃한다(`main`에는 아직 병합 전).
+
+1. **TFT Production 키 교체 확인 (진행 중).**
+   - 교체 전 기준값: 운영 백엔드에서 `GET /api/riot/tft/account/by-riot-id/Hide%20on%20bush/KR1?region=kr`로 받은 PUUID(옛 Personal 키 기준)
+     `5Nef_Ehl5Bi79lCLiepApVMsJ_KeSg6uuz6qwaGhRPcHmk8MOK6_IImB-t1elUU_uIVyoedOgGcP_g`
+   - 할 일: Railway에서 `RIOT_TFT_API_KEY`만 새 Production 키로 바꾸고, 재배포 후 같은 URL을 다시 호출해 PUUID를 비교한다.
+     ```sh
+     curl -s "https://chzzk-riot-tier-tracker-fastify-production.up.railway.app/api/riot/tft/account/by-riot-id/Hide%20on%20bush/KR1?region=kr"
+     ```
+   - 같으면 끝. 다르면 키를 되돌리고 아래 0단계의 「다르면」 작업(PUUID 이전 스크립트, 재조회 안전장치)을 한다.
+2. **보안 수정:** 치지직 로그인 콜백의 열린 리다이렉트(0단계 첫 항목). 백엔드 `main`에서 바로 고쳐도 된다.
+3. **Edge·웨일 1.3.2:** 개발자 모드 테스트, 스크린샷, 스토어 제출. 남은 항목은 [BROWSER_EXPANSION.md](BROWSER_EXPANSION.md) 참고. 제출 전에 웹 저장소 `docs/POLICY_UPDATES.md` B항목을 먼저 고친다.
+4. **RSO 승인 대기:** 승인되면 1단계부터. 아래 「결정할 것」 4가지를 먼저 정한다.
+5. **백엔드 로컬 `.env`:** git에 없으므로 기존 기기에서 옮겨야 한다. 운영은 Railway 환경 변수를 쓴다.
+
 ## 현재 상태
 
 - **RSO 클라이언트:** 2026-12-22 신청 완료, 승인 대기. 연결된 Production 앱 ID `813994`.
